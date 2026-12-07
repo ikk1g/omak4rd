@@ -110,7 +110,7 @@ It wasn't added to the nix profile ($SRC_DIR/nix#omak4rd); add that
 with dcli or 'nix profile add' so the command is on PATH."
 fi
 
-cat <<MSG
+cat <<'MSG'
 
 Done. Start it with
 

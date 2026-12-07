@@ -66,7 +66,7 @@ fi
 
 mkdir -p "$HOME/Pictures"
 
-cat <<MSG
+cat <<'MSG'
 
 Done. Start it with
 
