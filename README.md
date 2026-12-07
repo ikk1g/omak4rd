@@ -107,7 +107,7 @@ omarchy-wallpaper-set FILE
 
 `omarchy-wallpaper-theme` takes a still of the wallpaper (a frame, for a video),
 asks matugen for the palette, and writes it as the `colors.toml` of an Omarchy
-theme named **matugen**, then applies it with `omarchy theme set`. Omarchy
+theme named **omak4rd-derived**, then applies it with `omarchy theme set`. Omarchy
 renders every config it owns from that one palette, so the desktop matches the
 picture. Details:
 
@@ -115,8 +115,11 @@ picture. Details:
   alpha removed so a transparent PNG is measured as it looks.
 - **The wallpaper is not touched** by the theme step:
   `OMARCHY_THEME_SKIP_BACKGROUND` keeps Omarchy from repointing it.
-- **`matugen` is a normal Omarchy theme**, so it appears in Omarchy's own theme
-  picker too and can be chosen by hand.
+- **`omak4rd-derived` is a normal Omarchy theme**, so it appears in Omarchy's own
+  theme picker too and can be chosen by hand.
+- **It only ever writes its own theme.** The palette goes to its own directory,
+  marked as the plugin's; if something else is already there, the step refuses
+  rather than overwrite a theme you installed or wrote.
 - If your bar is transparent (`"background": "none"` in
   `~/.config/omarchy/shell.json`), it shows the wallpaper through it: the bar
   text and the dock icons are what change colour.

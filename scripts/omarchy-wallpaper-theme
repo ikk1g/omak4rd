@@ -3,28 +3,43 @@
 #
 #   omarchy-wallpaper-theme FILE
 #
-# matugen saca los colores del fondo, se escriben como colors.toml del tema
-# ~/.config/omarchy/themes/matugen, y `omarchy theme set` renderiza con ellos
-# todas las plantillas de Omarchy (terminales, barras, bordes de Hyprland,
-# btop, borde de ventana...). El fondo no se toca: OMARCHY_THEME_SKIP_BACKGROUND
-# lo deja como está.
+# matugen saca los colores del fondo, se escriben como colors.toml de un tema
+# propio del plugin, y `omarchy theme set` renderiza con ellos todas las
+# plantillas de Omarchy (terminales, barras, bordes de Hyprland, btop, borde de
+# ventana...). El fondo no se toca: OMARCHY_THEME_SKIP_BACKGROUND lo deja como
+# está.
+#
+# El tema vive en su propio directorio, con un nombre que solo puede ser del
+# plugin, y solo se reescribe si lleva su marca: nunca se pisa un tema que el
+# usuario instaló o escribió.
 set -euo pipefail
 
-THEME=matugen
+# QUIÉN ES EL DUEÑO
+THEME=omak4rd-derived
 THEME_DIR="$HOME/.config/omarchy/themes/$THEME"
+OWNER_MARKER=".omak4rd-theme"
 
 file=${1:-}
 [[ -n $file ]] || { echo "Uso: omarchy-wallpaper-theme FILE" >&2; exit 1; }
 [[ -f $file ]] || { echo "omarchy-wallpaper-theme: no existe '$file'" >&2; exit 1; }
 file=$(realpath "$file")
 
+# Solo se escribe un tema que no existe (se crea) o que el plugin creó antes.
+# Cualquier otra cosa en esa ruta es del usuario y se deja en paz.
+if [[ -e $THEME_DIR && ! -f $THEME_DIR/$OWNER_MARKER ]]; then
+    echo "omarchy-wallpaper-theme: $THEME_DIR no lo creó este plugin; no lo toco" >&2
+    exit 1
+fi
 mkdir -p "$THEME_DIR/backgrounds"
+printf '%s\n' "Generado por omak4rd. Bórralo para que el plugin deje de usar esta carpeta." >"$THEME_DIR/$OWNER_MARKER"
 
 # Un fotograma quieto del fondo: matugen no lee vídeos, y a un GIF/WebP
 # animado le basta su primer fotograma. Uno nuevo por invocación: un caché
 # con nombre fijo se quedaría con el fondo anterior.
 still=$(mktemp --suffix=.png)
-trap 'rm -f "$still"' EXIT
+staged_colors=$(mktemp)
+staged_preview=$(mktemp --suffix=.png)
+trap 'rm -f "$still" "$staged_colors" "$staged_preview"' EXIT
 case ${file,,} in
     *.mp4 | *.webm | *.mkv | *.mov | *.m4v | *.avi)
         ffmpeg -nostdin -loglevel error -y -ss 1 -i "$file" -frames:v 1 "$still" 2>/dev/null ||
@@ -60,7 +75,7 @@ strip() { local h=${1#\#}; printf '%s' "$h"; }
 # Los papeles M3 van a los nombres de Omarchy; la rampa ANSI viene de base16.
 # Omarchy deriva por su cuenta los *_bright, *_background y *_foreground que
 # falten, así que aquí solo van los que tienen un color propio.
-cat >"$THEME_DIR/colors.toml" <<EOF
+cat >"$staged_colors" <<EOF
 # Generado por omarchy-wallpaper-theme desde:
 # $file
 mode = "$mode"
@@ -84,13 +99,23 @@ hyprland_active_border   = "rgb($(strip "$(c primary)")) rgb($(strip "$(c on_sur
 hyprland_inactive_border = "rgba($(strip "$(c outline_variant)")99)"
 EOF
 
+# Publicar solo lo que salió bien: la paleta se escribió en un temporal, y si
+# no llegó a completarse no se toca el tema. Cada pieza entra con un rename, así
+# que nadie lee un colors.toml a medias.
+[[ -s $staged_colors ]] || { echo "omarchy-wallpaper-theme: paleta vacía; no toco el tema" >&2; exit 1; }
+mv -f "$staged_colors" "$THEME_DIR/colors.toml"
+
 # El tema lleva el fondo del que salió, enlazado en vez de copiado: aplicarlo
 # a mano en el selector no cambia el wallpaper ni deja al tema sin fondo (sin
 # uno, Omarchy dibujaría su sello). El nombre conserva la extensión, que es lo
 # que distingue un vídeo de una imagen.
 rm -f "$THEME_DIR"/backgrounds/*
 ln -sfn "$file" "$THEME_DIR/backgrounds/wallpaper.${file##*.}"
-magick "$still" -resize 800x -quality 85 "$THEME_DIR/preview.png" 2>/dev/null || true
+
+# La miniatura del selector, también en dos pasos.
+if magick "$still" -resize 800x -quality 85 "$staged_preview" 2>/dev/null; then
+    mv -f "$staged_preview" "$THEME_DIR/preview.png"
+fi
 
 # El tema sin tocar el fondo: el wallpaper ya lo puso quien nos llamó.
 OMARCHY_THEME_SKIP_BACKGROUND=1 omarchy theme set "$THEME" </dev/null >/dev/null 2>&1 || true

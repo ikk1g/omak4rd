@@ -73,8 +73,6 @@ Singleton {
             p.push("q=" + encodeURIComponent(currentSearchText))
         if (SettingsConfig.wallhavenSorting === "random" && page > 1 && _seed.length > 0)
             p.push("seed=" + _seed)
-        if (SettingsConfig.wallhavenApiKey.trim().length > 0)
-            p.push("apikey=" + encodeURIComponent(SettingsConfig.wallhavenApiKey.trim()))
         p.push("page=" + page)
         return "https://wallhaven.cc/api/v1/search?" + p.join("&")
     }
@@ -103,9 +101,17 @@ Singleton {
         isFetchingOnline = true
         onlineError = ""
         _fetchBuffer = ""
+        // The API key travels in the environment, never in the request URL or
+        // in an argument: a URL logs itself and both are readable from ps.
+        // curl reads the header from a config on a file descriptor, so it only
+        // ever reaches the network.
         const url = buildWallhavenUrl(onlinePage)
-        console.log("[ServiceWallpaper] Fetching Wallhaven page", onlinePage, "–", url)
-        wallhavenFetcher.command = ["curl", "-s", url]
+        const script = 'if [ -n "$WALLHAVEN_API_KEY" ]; then '
+            + 'exec curl -s "$1" --config /dev/fd/3 3<<<"header = \\"X-API-Key: $WALLHAVEN_API_KEY\\""; '
+            + 'else exec curl -s "$1"; fi'
+        // The page number only: a private search's words stay out of the log.
+        console.log("[ServiceWallpaper] Fetching Wallhaven page", onlinePage)
+        wallhavenFetcher.command = ["bash", "-c", script, "bash", url]
         wallhavenFetcher.running = true
     }
 
@@ -207,6 +213,11 @@ Singleton {
     // ── Wallhaven processes ─────────────────────────────────────────────────
     Process {
         id: wallhavenFetcher
+        // The key reaches the shell through its environment, so it never shows
+        // up in this process's arguments.
+        environment: SettingsConfig.wallhavenApiKey.trim().length > 0
+            ? ({ "WALLHAVEN_API_KEY": SettingsConfig.wallhavenApiKey.trim() })
+            : ({})
         stdout: SplitParser {
             onRead: line => { root._fetchBuffer += line }
         }
