@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.ikk1g.omak4rd",
+  "name": "omak4rd",
+  "version": "1.0.0",
+  "author": "ikk1g",
+  "license": "GPL-3.0-or-later",
+  "description": "A swatch-deck wallpaper picker: every wallpaper is a card in the colour scheme it would give your desktop, and choosing one recolours the whole desktop from its palette.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Omak4rd.qml"
+  }
+}
