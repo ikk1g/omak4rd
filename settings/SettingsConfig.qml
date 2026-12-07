@@ -25,12 +25,10 @@ Singleton {
     readonly property string omarchyCommand: "omarchy-wallpaper-set {}"
     readonly property string omarchyDir: "~/Pictures"
 
-    // True when this session runs Omarchy, which the default command needs
-    // (`omarchy` and `omarchy-theme-*` on PATH, and the shell running).
-    readonly property bool omarchy: {
-        const desktop = (Quickshell.env("XDG_CURRENT_DESKTOP") ?? "").split(":");
-        return desktop.includes("Omarchy") || (Quickshell.env("OMARCHY_PATH") ?? "") !== "";
-    }
+    // True when this session runs Omarchy, which the default command needs.
+    // OMARCHY_PATH is what Omarchy's own scripts read, so it is the reliable
+    // signal: XDG_CURRENT_DESKTOP stays "Hyprland" here, not "Omarchy".
+    readonly property bool omarchy: (Quickshell.env("OMARCHY_PATH") ?? "") !== ""
 
     // With no command chosen in the picker yet, the Omarchy chain is the
     // default. Applying the command field (even emptied) records the choice,
