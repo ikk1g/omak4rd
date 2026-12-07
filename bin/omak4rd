@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# omak4rd: the Quickshell wallpaper picker.
+# Installed by omak4rd's install.sh.
+#
+#   omak4rd            start it (put this in your autostart)
+#   omak4rd toggle     open/close the picker
+#   omak4rd wallhaven  open the picker on Wallhaven
+#   omak4rd set FILE   set a wallpaper (a name in the wallpaper
+#                      folder, or a path)
+#   omak4rd current    the wallpaper's path
+#   omak4rd stop       quit it
+#   omak4rd log        its log
+set -euo pipefail
+
+# KineticWE's dev session exports Qt 6.11 QML paths session-wide.
+# This Quickshell is Qt 6.12; let it resolve its own QML modules.
+unset QML_IMPORT_PATH QML2_IMPORT_PATH
+
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/omak4rd"
+case ${1-} in -h | --help | help) ;; *)
+    [[ -f $cfg/shell.qml ]] || { echo "omak4rd: no config in $cfg (run its install.sh or install-nix.sh)" >&2; exit 1; } ;;
+esac
+
+usage() { sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; }
+
+case ${1-start} in
+    start)     exec qs -p "$cfg" --no-duplicate ;;
+    toggle)    exec qs -p "$cfg" ipc call wallpaper toggle ;;
+    wallhaven) exec qs -p "$cfg" ipc call wallpaper wallhaven ;;
+    set)
+        [[ -n ${2-} ]] || { usage >&2; exit 1; }
+        # A relative path from here, not a name in the wallpaper folder.
+        file=$2
+        [[ $file != /* && -e $file ]] && file=$(realpath "$file")
+        exec qs -p "$cfg" ipc call wallpaper set "$file" ;;
+    current)   exec qs -p "$cfg" ipc call wallpaper current ;;
+    stop)      exec qs -p "$cfg" kill ;;
+    log)       exec qs -p "$cfg" log ;;
+    -h|--help|help) usage ;;
+    *) usage >&2; exit 1 ;;
+esac
