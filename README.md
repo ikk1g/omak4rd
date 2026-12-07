@@ -1,5 +1,16 @@
 # omak4rd
 
+> **This is the standalone app, archived.** The maintained version is the
+> Omarchy shell plugin at [ikk1g/omak4rd](https://github.com/ikk1g/omak4rd),
+> which runs inside `omarchy-shell` and is what you want on Omarchy:
+>
+> ```sh
+> omarchy plugin add https://github.com/ikk1g/omak4rd.git --enable
+> ```
+>
+> Keep this one for desktops that are not Omarchy: it draws the wallpaper with
+> its own Quickshell process.
+
 A swatch-deck wallpaper picker for [Quickshell](https://quickshell.org) with
 [Omarchy](https://omarchy.org) built in: pick a wallpaper and the whole desktop
 recolours itself from it.
